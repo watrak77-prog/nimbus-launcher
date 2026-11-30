@@ -1,0 +1,182 @@
+name: Build, Sign & Release Nimbus Launcher
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.17). Leave empty for build-only verification."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      artifact_id: ${{ steps.upload-win.outputs.artifact-id }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Resolve version
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.tag }}" }
+          if ($tag) {
+            $ver = $tag.TrimStart("v")
+            $utf8 = New-Object System.Text.UTF8Encoding $false
+            $src = (Get-Content updater.py -Raw) -replace 'VERSION = "[^"]+"', "VERSION = `"$ver`""
+            [System.IO.File]::WriteAllText((Join-Path $PWD "updater.py"), $src, $utf8)
+          } else {
+            $ver = [regex]::Match((Get-Content updater.py -Raw), 'VERSION = "([^"]+)"').Groups[1].Value
+          }
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building Nimbus Launcher $ver (tag: '$tag')"
+
+      - name: Build Windows executables (unsigned)
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File build.ps1 -SkipMod
+          mkdir unsigned-win -Force | Out-Null
+          Copy-Item NimbusLauncher.exe unsigned-win\ -Force
+          Copy-Item NimbusSetup.exe unsigned-win\ -Force
+
+      - name: Build Linux Mint (.deb) and Portable Linux (.tar.gz)
+        shell: pwsh
+        run: |
+          python build_linux.py
+          mkdir linux-out -Force | Out-Null
+          Copy-Item NimbusLauncher.deb linux-out\ -Force
+          Copy-Item NimbusLauncher-linux.tar.gz linux-out\ -Force
+
+      - name: Upload unsigned Windows artifact (for SignPath)
+        id: upload-win
+        uses: actions/upload-artifact@v4
+        with:
+          name: nimbus-windows-unsigned
+          path: |
+            unsigned-win/NimbusLauncher.exe
+            unsigned-win/NimbusSetup.exe
+          if-no-files-found: error
+
+      - name: Upload Linux packages artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nimbus-linux
+          path: |
+            linux-out/NimbusLauncher.deb
+            linux-out/NimbusLauncher-linux.tar.gz
+          if-no-files-found: error
+
+  sign-and-release:
+    needs: build
+    if: needs.build.outputs.tag != ''
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download unsigned Windows binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: nimbus-windows-unsigned
+          path: release-files
+
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nimbus-linux
+          path: release-files
+
+      - name: Sign Windows executables with SignPath Foundation
+        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'nimbus-launcher' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ needs.build.outputs.artifact_id }}
+          wait-for-completion: true
+          output-artifact-directory: release-files
+
+      - name: Rebuild NimbusSetup.exe with signed NimbusLauncher.exe (when signed)
+        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          Write-Host "Signed Windows binaries ready in release-files\"
+
+      - name: Generate latest.json and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $utf8 = New-Object System.Text.UTF8Encoding $false
+          $ver = "${{ needs.build.outputs.version }}"
+          $tag = "${{ needs.build.outputs.tag }}"
+          $repo = "${{ github.repository }}"
+
+          $exe = Get-Item release-files\NimbusLauncher.exe
+          $deb = Get-Item release-files\NimbusLauncher.deb
+          $exeHash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          $debHash = (Get-FileHash $deb.FullName -Algorithm SHA256).Hash.ToLower()
+
+          $manifest = [ordered]@{
+            version    = $ver
+            url        = "https://github.com/$repo/releases/download/$tag/NimbusLauncher.exe"
+            sha256     = $exeHash
+            size       = $exe.Length
+            deb_url    = "https://github.com/$repo/releases/download/$tag/NimbusLauncher.deb"
+            deb_sha256 = $debHash
+            deb_size   = $deb.Length
+            notes      = "Nimbus Launcher $ver (Windows + Linux Mint)"
+          } | ConvertTo-Json
+          [System.IO.File]::WriteAllText((Join-Path $PWD "release-files\latest.json"), $manifest, $utf8)
+
+          $files = @("NimbusSetup.exe", "NimbusLauncher.exe", "NimbusLauncher.deb", "NimbusLauncher-linux.tar.gz")
+          $sums = ($files | ForEach-Object {
+            $h = (Get-FileHash (Join-Path $PWD "release-files\$_") -Algorithm SHA256).Hash.ToLower()
+            "$h  $_"
+          }) -join "`n"
+          [System.IO.File]::WriteAllText((Join-Path $PWD "release-files\SHA256SUMS.txt"), "$sums`n", $utf8)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "${{ needs.build.outputs.tag }}"
+          $ver = "${{ needs.build.outputs.version }}"
+          $assets = @(
+            "release-files\NimbusSetup.exe",
+            "release-files\NimbusLauncher.exe",
+            "release-files\NimbusLauncher.deb",
+            "release-files\NimbusLauncher-linux.tar.gz",
+            "release-files\SHA256SUMS.txt",
+            "release-files\latest.json"
+          )
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --clobber
+          } else {
+            gh release create $tag @assets `
+              --title "Nimbus Launcher $ver" `
+              --notes "Nimbus Launcher $ver for Windows 10/11 and Linux Mint / Ubuntu / Debian."
+          }

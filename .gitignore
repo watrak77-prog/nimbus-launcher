@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+setup_payload/
+graphify-out/
+*.spec
+*.exe
+*.deb
+*.tar.gz
+*.part
+nimbus.png
+latest.json
+SHA256SUMS.txt
+.vscode/
+.idea/

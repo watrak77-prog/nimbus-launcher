@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nimbus Launcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+	<!-- Top Bar (Lunar-style slim chrome with breadcrumbs & account pill) -->
+	<header class="topbar pywebview-drag-region">
+		<div class="tb-left">
+			<button class="brand-pill" id="brand-btn" title="Go to Launchpad">
+				<svg class="brand-logo" viewBox="0 0 24 24"><use href="#i-logo"/></svg>
+				<span>Nimbus Client</span>
+			</button>
+			<div class="nav-arrows">
+				<button class="icon-sm" id="nav-back" title="Back" disabled><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+				<button class="icon-sm" id="nav-fwd" title="Forward" disabled><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+			</div>
+			<div class="breadcrumb" id="breadcrumb">Launchpad</div>
+		</div>
+
+		<div class="tb-right">
+			<button class="tb-tool" id="tb-search" title="Explore Mods (Ctrl+K)"><svg viewBox="0 0 24 24"><use href="#i-search"/></svg></button>
+			<button class="tb-tool" id="tb-console" title="Toggle Console Log"><svg viewBox="0 0 24 24"><use href="#i-terminal"/></svg><span class="tb-dot" id="tb-console-dot"></span></button>
+			<button class="tb-tool" id="tb-whatsnew" title="What's New"><svg viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="tb-dot green" id="tb-wn-dot"></span></button>
+			<button class="tb-tool" onclick="api().open_folder('game')" title="Open .nimbusclient/game"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg></button>
+
+			<div class="account-wrap" id="account-wrap">
+				<button class="account-pill" id="account" title="Switch offline account">
+					<div class="avatar" id="avatar">G</div>
+					<span class="acc-name" id="account-name">Gracz</span>
+					<span class="acc-status-dot"></span>
+					<svg class="chev" viewBox="0 0 24 24"><path d="M7.5 9.75l4.5 4.5 4.5-4.5"/></svg>
+				</button>
+				<div class="account-menu" id="account-menu">
+					<div class="am-head">
+						<span class="am-title">ACCOUNTS</span>
+						<span class="am-badge">OFFLINE</span>
+					</div>
+					<div id="account-list"></div>
+					<div class="am-add">
+						<input id="account-new" maxlength="16" spellcheck="false" placeholder="Add nickname…">
+						<button id="account-add">ADD</button>
+					</div>
+					<p class="am-hint">Offline nicknames work in singleplayer and non-premium servers.</p>
+				</div>
+			</div>
+
+			<div class="win-controls">
+				<button class="win" onclick="api().minimize()" title="Minimize"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+				<button class="win" id="win-max" title="Maximize / Restore"><svg viewBox="0 0 24 24"><path id="win-max-icon" d="M6.5 6.5h11v11h-11z"/></svg></button>
+				<button class="win close" onclick="api().close()" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+			</div>
+		</div>
+	</header>
+
+	<div class="workspace">
+		<!-- Left Vertical Icon Rail (Lunar Client signature sidebar) -->
+		<aside class="rail">
+			<div class="rail-group">
+				<button class="rail-btn active" data-page="home" data-tip="Launchpad" aria-label="Launchpad">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<path class="ico-stroke" d="M11.3 8.0C8.8 7.5 6.8 8.0 5.6 9.4c.7 1.1 1.8 1.7 3.4 1.7"/>
+						<path class="ico-stroke" d="M16.0 12.7c.5 2.5 0 4.5-1.4 5.7-1.1-.7-1.7-1.8-1.7-3.4"/>
+						<path class="ico-body" d="M18.6 5.4c-3.4-.2-7.2 1.6-9.2 4.3-.9 1.2-.7 2.9.4 4l.5.5c1.1 1.1 2.8 1.3 4 .4 2.7-2 4.5-5.8 4.3-9.2z"/>
+						<path class="ico-stroke" d="M8.1 15.9l-2.9 2.9M6.3 14.1l-1.5 1.5M9.9 17.7l-1.5 1.5"/>
+					</svg>
+				</button>
+				<button class="rail-btn" data-page="versions" data-tip="Versions" aria-label="Versions">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<path class="ico-body" d="M6.8 7.5h10.4a4.2 4.2 0 0 1 4 5.4l-.8 2.8a2.5 2.5 0 0 1-4.1 1.1l-1.9-1.7H9.6l-1.9 1.7a2.5 2.5 0 0 1-4.1-1.1l-.8-2.8a4.2 4.2 0 0 1 4-5.4z"/>
+						<path class="ico-detail" d="M8.1 10.6v3.4M6.4 12.3h3.4"/>
+						<circle class="ico-detail-fill" cx="15.7" cy="11.4" r="1.15"/>
+						<circle class="ico-detail-fill" cx="17.5" cy="13.2" r="1.15"/>
+					</svg>
+				</button>
+				<button class="rail-btn" data-page="mods" data-tip="Installed Mods" aria-label="Installed Mods">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<path class="ico-body" d="M12 3.8l8.6 4.7-8.6 4.7-8.6-4.7z"/>
+						<path class="ico-stroke" d="M3.4 12.6l8.6 4.7 8.6-4.7M3.4 16.5l8.6 4.7 8.6-4.7"/>
+					</svg>
+				</button>
+				<button class="rail-btn" data-page="explore" data-tip="Explore Modrinth" aria-label="Explore Modrinth">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<path class="ico-body" d="M19.4 11.4h-1.1V7.3a1.6 1.6 0 0 0-1.6-1.6h-3.3v-.8a2.2 2.2 0 1 0-4.4 0v.8H5.7a1.6 1.6 0 0 0-1.6 1.6v3.2h.8a2.1 2.1 0 1 1 0 4.2h-.8v3.2a1.6 1.6 0 0 0 1.6 1.6h3.2v-.8a2.1 2.1 0 1 1 4.2 0v.8h3.6a1.6 1.6 0 0 0 1.6-1.6v-2.4h1.1a2.1 2.1 0 1 0 0-4.1z"/>
+					</svg>
+				</button>
+				<button class="rail-btn" data-page="servers" data-tip="Servers" aria-label="Servers">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<circle class="ico-body" cx="12" cy="12" r="8.4"/>
+						<path class="ico-detail" d="M4.1 12h15.8M12 4.1c-2.8 2.8-2.8 13 0 15.8M12 4.1c2.8 2.8 2.8 13 0 15.8"/>
+						<circle class="ico-rim" cx="12" cy="12" r="8.4"/>
+					</svg>
+				</button>
+				<button class="rail-btn" data-page="shots" data-tip="Screenshots" aria-label="Screenshots">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<rect class="ico-body" x="3.2" y="5" width="17.6" height="14" rx="2.8"/>
+						<path class="ico-detail" d="M4.2 17l4.6-4.7 3.6 3.5 2.7-2.7 4.7 4.4"/>
+						<circle class="ico-detail-fill" cx="15.8" cy="9.2" r="1.45"/>
+						<rect class="ico-rim" x="3.2" y="5" width="17.6" height="14" rx="2.8"/>
+					</svg>
+				</button>
+			</div>
+			<div class="rail-group rail-bottom">
+				<button class="rail-btn" id="rail-folder" onclick="api().open_folder('game')" data-tip="Open Game Folder" aria-label="Open Game Folder">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<path class="ico-body" d="M3.4 7.2a2 2 0 0 1 2-2h3.8l2 2.1h7.4a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2z"/>
+					</svg>
+				</button>
+				<button class="rail-btn" data-page="settings" data-tip="Settings" aria-label="Settings">
+					<svg class="rail-ico" viewBox="0 0 24 24">
+						<path class="ico-body" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+						<circle class="ico-hole" cx="12" cy="12" r="3.1"/>
+					</svg>
+				</button>
+			</div>
+		</aside>
+
+		<!-- Main Viewport -->
+		<main class="viewport">
+			<!-- ===================== LAUNCHPAD (HOME) ===================== -->
+			<section class="page active" id="page-home">
+				<div class="home-shell">
+					<div class="home-main">
+						<div class="greet-row">
+							<button class="greet-user" id="greet-account" title="Switch account">
+								<span class="greet-muted">Welcome Back,</span>
+								<span class="mini-avatar" id="greet-avatar">G</span>
+								<strong id="greet-name">Gracz</strong>
+								<span class="online-dot"></span>
+								<svg class="chev-xs" viewBox="0 0 24 24"><path d="M7.5 9.75l4.5 4.5 4.5-4.5"/></svg>
+							</button>
+							<div class="live-pill" id="home-live-pill">
+								<span class="online-dot"></span>
+								<span id="home-status-pill">Ready to launch</span>
+							</div>
+						</div>
+
+						<!-- Cosmic Hero Card with Lunar Emerald LAUNCH GAME CTA -->
+						<div class="hero-card">
+							<div class="hero-sky"></div>
+							<div class="hero-grid-bg"></div>
+							<div class="hero-art-left" aria-hidden="true">
+								<svg viewBox="0 0 120 120">
+									<defs>
+										<linearGradient id="g-cube1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient>
+										<linearGradient id="g-cube2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+									</defs>
+									<g transform="translate(14,16) rotate(-10 45 45)">
+										<polygon points="46,8 84,28 46,48 8,28" fill="url(#g-cube1)" opacity="0.92"/>
+										<polygon points="8,28 46,48 46,90 8,70" fill="#1e3a5f"/>
+										<polygon points="84,28 46,48 46,90 84,70" fill="url(#g-cube2)"/>
+										<polygon points="46,8 84,28 46,48 8,28" fill="none" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="1.2"/>
+									</g>
+								</svg>
+							</div>
+							<div class="hero-art-right" aria-hidden="true">
+								<svg viewBox="0 0 120 120">
+									<g transform="translate(12,14) rotate(12 48 48)">
+										<circle cx="52" cy="52" r="34" fill="rgba(30,215,96,0.12)"/>
+										<path d="M32 68h38a15 15 0 0 0 1.6-30 22 22 0 0 0-43 4.8A12.5 12.5 0 0 0 32 68z" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.45)" stroke-width="2.4" stroke-linejoin="round"/>
+										<path d="M51 35l3.2 11 11 3.2-11 3.2-3.2 11-3.2-11-11-3.2 11-3.2z" fill="#4ade80"/>
+										<path d="M22 79h58M34 89h34" stroke="rgba(255,255,255,0.35)" stroke-width="2.4" stroke-linecap="round"/>
+									</g>
+								</svg>
+							</div>
+
+							<div class="hero-center">
+								<div class="launch-cluster">
+									<div class="launch-split" id="launch-split">
+										<button class="launch-cta" id="launch">
+											<span class="launch-title" id="launch-text">LAUNCH GAME</span>
+											<span class="launch-sub">
+												<svg class="launch-sub-ico" viewBox="0 0 24 24"><use href="#i-logo"/></svg>
+												<span id="launch-ver-label">Nimbus Client 1.21.11</span>
+												<span class="launch-loader-tag" id="launch-loader-tag">with Fabric</span>
+												<span class="launch-timer" id="launch-sub"></span>
+											</span>
+										</button>
+										<button class="launch-drop" id="version-btn" title="Quick switch version">
+											<svg viewBox="0 0 24 24"><path d="M7.5 9.75l4.5 4.5 4.5-4.5"/></svg>
+										</button>
+										<div class="version-menu" id="version-menu"></div>
+									</div>
+									<button class="stop-cta" id="stop-game" title="Force close the running game">STOP</button>
+								</div>
+								<div class="hero-status" id="status">Ready</div>
+							</div>
+
+							<button class="hero-gear" id="hero-gear" title="Manage Mods for this version">
+								<svg viewBox="0 0 24 24"><use href="#i-gear"/></svg>
+							</button>
+							<div class="hero-progress" id="progress"><div class="bar" id="progress-bar"></div></div>
+						</div>
+
+						<!-- Client Highlights Grid (Adapted from Lunar's 2x2 visual cards) -->
+						<div class="section-head">
+							<div class="sh-title">Client Overview <span class="sh-muted" id="home-mod-count"></span></div>
+							<button class="sh-link" data-goto="versions">Browse all versions ›</button>
+						</div>
+
+						<div class="feature-grid">
+							<div class="feat-card feat-perf" data-goto="mods">
+								<div class="feat-bg"></div>
+								<div class="feat-top">
+									<span class="feat-tag green">FPS STACK</span>
+									<span class="feat-meta" id="feat-perf-count">6/6 Active</span>
+								</div>
+								<div class="feat-body">
+									<h3>Performance Stack</h3>
+									<p>Lunar-grade Fabric optimization stack, managed per version.</p>
+									<div class="perf-pills" id="home-perf"></div>
+								</div>
+								<span class="feat-arrow">→</span>
+							</div>
+
+							<div class="feat-card feat-news" id="card-whatsnew">
+								<span class="unread-dot" id="card-wn-dot"></span>
+								<div class="feat-bg"></div>
+								<div class="feat-top">
+									<span class="feat-tag blue">CLIENT UPDATE</span>
+									<span class="feat-meta" id="feat-wn-ver">v1.0.16</span>
+								</div>
+								<div class="feat-body">
+									<h3>What's New in Nimbus</h3>
+									<p>Pixel-locked waypoints, BetterF3 HUD, Lunar-style launcher redesign &amp; Modrinth explorer.</p>
+								</div>
+								<span class="feat-arrow">→</span>
+							</div>
+
+							<div class="feat-card feat-shots" data-goto="shots">
+								<div class="feat-bg" id="feat-shots-bg"></div>
+								<div class="feat-top">
+									<span class="feat-tag purple">GALLERY</span>
+									<span class="feat-meta" id="feat-shots-count">F2 Captures</span>
+								</div>
+								<div class="feat-body">
+									<h3>Screenshots</h3>
+									<p>View, copy to clipboard or manage screenshots captured in Nimbus Client.</p>
+								</div>
+								<span class="feat-arrow">→</span>
+							</div>
+
+							<div class="feat-card feat-tools">
+								<div class="feat-bg"></div>
+								<div class="feat-top">
+									<span class="feat-tag amber">QUICK TOOLS</span>
+									<span class="feat-meta" id="feat-proxy-pill">Proxy: Off</span>
+								</div>
+								<div class="feat-body">
+									<h3>Folders &amp; Proxy</h3>
+									<div class="tool-chips">
+										<button onclick="api().open_folder('resourcepacks')"><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg>Packs</button>
+										<button onclick="api().open_folder('game')"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg>Game</button>
+										<button onclick="api().open_folder('logs')"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Logs</button>
+										<button data-goto="settings"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg>Proxy</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Right Rail (Compact Server Icons Row + Dimmed Nimbus Promo Slot + Launch Profile) -->
+					<aside class="home-aside">
+						<div class="server-bar-card">
+							<div class="server-bar" id="home-server-bar"></div>
+						</div>
+
+						<!-- Reserved promo / banner slot (shows dimmed Nimbus watermark when empty) -->
+						<div class="promo-slot" id="home-promo-slot" data-slot="home-sidebar">
+							<div class="promo-watermark">
+								<div class="promo-crest">
+									<svg viewBox="0 0 24 24"><use href="#i-logo"/></svg>
+								</div>
+								<span class="promo-label">NIMBUS CLIENT</span>
+							</div>
+						</div>
+
+						<div class="aside-card system-card">
+							<div class="aside-head">
+								<span>Launch Profile</span>
+								<button class="aside-link" data-goto="settings">Configure</button>
+							</div>
+							<div class="sys-row">
+								<span class="sys-k">Version</span>
+								<strong class="sys-v" id="sys-version">Nimbus Client 1.21.11</strong>
+							</div>
+							<div class="sys-row">
+								<span class="sys-k">Loader</span>
+								<span class="loader-badge" id="sys-loader">Fabric</span>
+							</div>
+							<div class="sys-row">
+								<span class="sys-k">Memory</span>
+								<strong class="sys-v" id="sys-ram">4 GB / 16 GB</strong>
+							</div>
+							<div class="ram-meter"><div class="ram-meter-fill" id="sys-ram-bar"></div></div>
+							<div class="sys-actions">
+								<button class="btn-soft" data-goto="mods"><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg>Mods</button>
+								<button class="btn-soft" data-goto="explore"><svg viewBox="0 0 24 24"><use href="#i-puzzle"/></svg>Explore</button>
+							</div>
+						</div>
+					</aside>
+				</div>
+			</section>
+
+			<!-- ===================== VERSIONS (Lunar Screenshot 2) ===================== -->
+			<section class="page page-split" id="page-versions">
+				<div class="split-main">
+					<div class="toolbar">
+						<div class="search-combo">
+							<select class="combo-sel" id="ver-filter">
+								<option value="all">All</option>
+								<option value="profile">Profiles</option>
+								<option value="nimbus">Nimbus</option>
+								<option value="fabric">Fabric</option>
+								<option value="vanilla">Vanilla</option>
+							</select>
+							<span class="combo-div"></span>
+							<svg class="s-ico" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+							<input id="ver-search" placeholder="Search your Nimbus versions…" autocomplete="off">
+						</div>
+						<select class="pill-select" id="ver-sort">
+							<option value="newest">Newest</option>
+							<option value="oldest">Oldest</option>
+						</select>
+						<button class="pill-blue" id="new-profile-btn" title="Create a custom mod profile">
+							<svg viewBox="0 0 24 24"><use href="#i-plus"/></svg>New Profile
+						</button>
+						<button class="pill-soft" id="ver-manage-btn">
+							<svg viewBox="0 0 24 24"><use href="#i-layers"/></svg>Mods
+						</button>
+					</div>
+
+					<div class="version-grid" id="version-grid"></div>
+				</div>
+
+				<!-- Right Inspector Panel (exact Lunar Versions sidebar) -->
+				<aside class="inspector" id="versions-inspector">
+					<div class="insp-art" id="insp-art">
+						<div class="insp-art-overlay">
+							<span class="insp-art-title" id="insp-art-title">Tricky Trials</span>
+						</div>
+					</div>
+					<div class="insp-body">
+						<div class="insp-title-row">
+							<svg class="insp-logo" viewBox="0 0 24 24"><use href="#i-logo"/></svg>
+							<h3 id="insp-title">Nimbus Client 1.21.11</h3>
+						</div>
+						<p class="insp-desc" id="insp-desc">Nimbus Client with built-in HUD editor, waypoints, 60+ PvP &amp; utility modules, and Lunar's Fabric performance stack.</p>
+					</div>
+					<div class="insp-dock">
+						<div class="insp-row">
+							<span>Version</span>
+							<select class="insp-select" id="insp-version-select"></select>
+						</div>
+						<div class="insp-row">
+							<span>Loader</span>
+							<div class="loader-chips" id="insp-loaders"></div>
+						</div>
+						<button class="insp-dir" onclick="api().open_folder('game')" title="Open game directory">
+							<span class="online-dot"></span>
+							<span>Using ~/.nimbusclient/game</span>
+							<svg viewBox="0 0 24 24"><use href="#i-folder"/></svg>
+						</button>
+						<div class="insp-cta-row">
+							<button class="insp-gear" id="insp-open-mods" title="Manage Mods for this version">
+								<svg viewBox="0 0 24 24"><use href="#i-gear"/></svg>
+							</button>
+							<button class="insp-launch" id="insp-launch-btn">
+								<svg viewBox="0 0 24 24"><use href="#i-rocket"/></svg>
+								<span id="insp-launch-text">Launch Game</span>
+							</button>
+						</div>
+					</div>
+				</aside>
+			</section>
+
+			<!-- ===================== INSTALLED MODS / INSTANCE CONTENT (Lunar Screenshot 3) ===================== -->
+			<section class="page page-split" id="page-mods">
+				<div class="split-main">
+					<div class="inst-header">
+						<div class="inst-title">
+							<span class="inst-badge-icon"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span>
+							<h2 id="mods-for">NIMBUS CLIENT 1.21.11</h2>
+						</div>
+						<div class="subtabs">
+							<button class="subtab active" data-subtab="content"><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg>Mods</button>
+							<button class="subtab" data-subtab="resourcepacks"><svg viewBox="0 0 24 24"><use href="#i-image"/></svg>Packs</button>
+							<button class="subtab" data-subtab="shaderpacks"><svg viewBox="0 0 24 24"><use href="#i-sparkles"/></svg>Shaders</button>
+							<button class="subtab" data-subtab="worlds"><svg viewBox="0 0 24 24"><use href="#i-globe"/></svg>Worlds</button>
+						</div>
+					</div>
+
+					<!-- Subtab: Mods Content -->
+					<div class="subpane active" id="subpane-content">
+						<div class="toolbar">
+							<div class="search-combo">
+								<select class="combo-sel" id="mods-cat-filter">
+									<option value="all">All</option>
+									<option value="performance">Perf</option>
+									<option value="extras">Extras</option>
+									<option value="added">Added</option>
+								</select>
+								<span class="combo-div"></span>
+								<svg class="s-ico" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+								<input id="mods-filter-input" placeholder="Search mods…" autocomplete="off">
+							</div>
+							<select class="pill-select" id="mods-sort">
+								<option value="group">Grouped</option>
+								<option value="az">A–Z</option>
+								<option value="enabled">Enabled</option>
+							</select>
+							<button class="pill-green" id="update-mods"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg><span id="update-mods-label">Update</span></button>
+							<button class="pill-blue" id="add-content-btn" title="Browse Modrinth"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg>Add</button>
+							<button class="icon-box" id="import-jar-btn" title="Import local .jar mod from disk"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg></button>
+							<button class="icon-box" id="open-mods" title="Open mods folder"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg></button>
+						</div>
+
+						<div class="drop-overlay" id="mods-drop-overlay">
+							<div class="drop-box">
+								<svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>
+								<strong>Drop .jar mods here</strong>
+								<span id="mods-drop-ver">Installs directly into Nimbus Client</span>
+							</div>
+						</div>
+
+						<div class="mod-rows" id="mod-rows"></div>
+					</div>
+
+					<!-- Subtab: Resource Packs -->
+					<div class="subpane" id="subpane-resourcepacks">
+						<div class="toolbar">
+							<div class="search-combo grow">
+								<svg class="s-ico" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+								<input id="rp-filter" placeholder="Filter resource packs…" autocomplete="off">
+							</div>
+							<button class="pill-blue" id="rp-browse"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg>Browse</button>
+							<button class="icon-box" id="rp-import" title="Import .zip resource pack"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg></button>
+							<button class="icon-box" onclick="api().open_folder('resourcepacks')" title="Open resourcepacks folder"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg></button>
+						</div>
+						<div class="mod-rows" id="rp-rows"></div>
+					</div>
+
+					<!-- Subtab: Shader Packs -->
+					<div class="subpane" id="subpane-shaderpacks">
+						<div class="toolbar">
+							<div class="search-combo grow">
+								<svg class="s-ico" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+								<input id="sp-filter" placeholder="Filter shader packs…" autocomplete="off">
+							</div>
+							<button class="pill-blue" id="sp-browse"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg>Browse</button>
+							<button class="icon-box" id="sp-import" title="Import .zip shader pack"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg></button>
+							<button class="icon-box" onclick="api().open_folder('shaderpacks')" title="Open shaderpacks folder"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg></button>
+						</div>
+						<div class="mod-rows" id="sp-rows"></div>
+					</div>
+
+					<!-- Subtab: Worlds -->
+					<div class="subpane" id="subpane-worlds">
+						<div class="toolbar">
+							<div class="tb-caption">Singleplayer worlds saved in <code>~/.nimbusclient/game/saves</code></div>
+							<button class="pill-soft" onclick="api().open_folder('backups')"><svg viewBox="0 0 24 24"><use href="#i-archive"/></svg>Backups</button>
+							<button class="pill-soft" onclick="api().open_folder('saves')"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg>Saves</button>
+						</div>
+						<div class="worlds-list" id="worlds-list"></div>
+					</div>
+				</div>
+
+				<!-- Right Inspector Panel (Mirrors selected Nimbus version) -->
+				<aside class="inspector">
+					<div class="insp-art" id="mods-insp-art">
+						<div class="insp-art-overlay">
+							<span class="insp-art-title" id="mods-insp-art-title">Tricky Trials</span>
+						</div>
+					</div>
+					<div class="insp-body">
+						<div class="insp-title-row">
+							<svg class="insp-logo" viewBox="0 0 24 24"><use href="#i-logo"/></svg>
+							<h3 id="mods-insp-title">Nimbus Client 1.21.11</h3>
+						</div>
+						<p class="insp-desc" id="mods-insp-desc">Changes apply immediately and are checked for compatibility before every launch.</p>
+						<div class="insp-stats">
+							<div class="insp-stat"><strong id="mods-stat-on">0</strong><span>Enabled</span></div>
+							<div class="insp-stat"><strong id="mods-stat-custom">0</strong><span>Modrinth</span></div>
+						</div>
+					</div>
+					<div class="insp-dock">
+						<div class="insp-row">
+							<span>Version</span>
+							<select class="insp-select" id="mods-version"></select>
+						</div>
+						<div class="insp-row">
+							<span>Loader</span>
+							<div class="loader-chips">
+								<span class="loader-chip active"><span class="lc-check">✓</span>Fabric</span>
+							</div>
+						</div>
+						<button class="insp-dir" onclick="api().open_folder('game')">
+							<span class="online-dot"></span>
+							<span>Using ~/.nimbusclient/game</span>
+							<svg viewBox="0 0 24 24"><use href="#i-folder"/></svg>
+						</button>
+						<div class="insp-cta-row">
+							<button class="insp-gear" data-goto="versions" title="Back to Versions">
+								<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+							</button>
+							<button class="insp-launch" id="mods-launch-btn">
+								<svg viewBox="0 0 24 24"><use href="#i-rocket"/></svg>
+								<span id="mods-launch-text">Launch Game</span>
+							</button>
+						</div>
+					</div>
+				</aside>
+			</section>
+
+			<!-- ===================== EXPLORE MODRINTH (Lunar Screenshot 4) ===================== -->
+			<section class="page page-split" id="page-explore">
+				<div class="split-main">
+					<div class="toolbar">
+						<div class="search-combo grow">
+							<select class="combo-sel" id="explore-type">
+								<option value="mod">Mods</option>
+								<option value="resourcepack">Packs</option>
+								<option value="shader">Shaders</option>
+							</select>
+							<span class="combo-div"></span>
+							<svg class="s-ico green-ico" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+							<input id="search" placeholder="Search Fabric mods on Modrinth…" autocomplete="off">
+						</div>
+						<select class="pill-select" id="explore-sort">
+							<option value="downloads">Popularity</option>
+							<option value="relevance">Relevance</option>
+							<option value="updated">Recently Updated</option>
+							<option value="newest">Newest</option>
+						</select>
+					</div>
+
+					<div class="explore-list" id="results"></div>
+				</div>
+
+				<!-- Right Filter Sidebar (Lunar Screenshot 4) -->
+				<aside class="filter-pane">
+					<div class="source-tabs">
+						<div class="source-pill active">
+							<span class="online-dot"></span>
+							<span id="explore-source-label">Modrinth · Fabric</span>
+						</div>
+					</div>
+
+					<div class="filter-block">
+						<div class="filter-label">Target Version</div>
+						<select class="insp-select full" id="explore-version"></select>
+					</div>
+
+					<div class="filter-block">
+						<div class="filter-head-row">
+							<span class="filter-label">Categories</span>
+							<button class="clear-link" id="clear-cat" style="display:none">Clear</button>
+						</div>
+						<div class="cat-grid" id="explore-cats">
+							<button class="cat-pill" data-cat="optimization">Optimization</button>
+							<button class="cat-pill" data-cat="utility">Utility</button>
+							<button class="cat-pill" data-cat="decoration">Decoration</button>
+							<button class="cat-pill" data-cat="equipment">Equipment</button>
+							<button class="cat-pill" data-cat="storage">Storage</button>
+							<button class="cat-pill" data-cat="library">Library</button>
+							<button class="cat-pill" data-cat="worldgen">Worldgen</button>
+							<button class="cat-pill" data-cat="social">Social</button>
+						</div>
+					</div>
+
+					<div class="filter-block">
+						<div class="filter-label">Loader</div>
+						<div class="cat-grid">
+							<span class="cat-pill active static">Fabric</span>
+							<span class="cat-pill static muted">Auto-Deps</span>
+						</div>
+					</div>
+
+					<div class="filter-footer-card">
+						<svg class="ff-logo" viewBox="0 0 24 24"><use href="#i-logo"/></svg>
+						<div class="ff-text">
+							<strong id="explore-installed-summary">Installed Mods</strong>
+							<span>Dependencies &amp; conflict checks handled automatically.</span>
+						</div>
+						<button class="pill-green full" data-goto="mods">Manage Installed</button>
+					</div>
+				</aside>
+			</section>
+
+			<!-- ===================== SERVERS ===================== -->
+			<section class="page" id="page-servers">
+				<div class="page-head">
+					<div>
+						<h2>Servers</h2>
+						<p>Your multiplayer list from <code>servers.dat</code>. Play launches <strong id="servers-version">…</strong> directly onto the server.</p>
+					</div>
+					<div class="head-actions">
+						<div class="search-combo compact">
+							<svg class="s-ico" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+							<input id="server-search" placeholder="Filter servers…" autocomplete="off">
+						</div>
+						<button class="pill-soft" id="refresh-servers" title="Refresh server pings">Refresh</button>
+					</div>
+				</div>
+				<div class="servers" id="servers"></div>
+			</section>
+
+			<!-- ===================== GALLERY (SCREENSHOTS) ===================== -->
+			<section class="page" id="page-shots">
+				<div class="page-head">
+					<div>
+						<h2>Gallery</h2>
+						<p>Screenshots captured with F2 inside Nimbus Client. Click any capture to inspect or copy.</p>
+					</div>
+					<div class="head-actions">
+						<button class="pill-soft" onclick="api().open_folder('screenshots')"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg>Open Folder</button>
+					</div>
+				</div>
+				<div class="shots" id="shots"></div>
+			</section>
+
+			<!-- ===================== SETTINGS ===================== -->
+			<section class="page" id="page-settings">
+				<div class="page-head">
+					<div>
+						<h2>Settings</h2>
+						<p>Configure your account, Java memory, launcher preferences, and proxy tunnel.</p>
+					</div>
+					<div class="head-actions">
+						<span class="ver-badge" id="launcher-version">Launcher</span>
+						<button class="pill-soft" id="check-update-btn"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Check Updates</button>
+					</div>
+				</div>
+				<div class="settings-grid">
+					<div class="s-card">
+						<div class="s-card-title">Account &amp; Skin</div>
+						<label class="field">
+							<span>Offline Nickname</span>
+							<input id="username" maxlength="16" spellcheck="false">
+						</label>
+						<div class="skin-box">
+							<div class="skin-preview" id="skin-preview-av">G</div>
+							<div class="skin-controls">
+								<div class="skin-row">
+									<select id="skin-source" class="insp-select">
+										<option value="Account">Account Skin</option>
+										<option value="Player">Player Skin</option>
+										<option value="File">Custom PNG</option>
+									</select>
+									<button class="pill-soft sm" id="skin-upload-btn"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>PNG</button>
+									<button class="pill-soft sm" onclick="api().open_folder('skins')" title="Open skins folder"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg></button>
+								</div>
+								<div class="skin-row" id="skin-player-row" style="display:none">
+									<input id="skin-player-input" maxlength="16" spellcheck="false" placeholder="Premium player name…">
+									<button class="pill-green sm" id="skin-apply-btn">Apply</button>
+								</div>
+								<div class="skin-row" id="skin-file-row" style="display:none">
+									<select id="skin-file-select" class="insp-select full"></select>
+								</div>
+							</div>
+						</div>
+						<p class="hint">Skin syncs directly with Nimbus Client's in-game Skin Manager.</p>
+					</div>
+
+					<div class="s-card">
+						<div class="s-card-title">Memory, Window &amp; Java</div>
+						<div class="ram-row">
+							<input type="range" id="ram" min="1024" max="16384" step="512">
+							<span class="ram-value" id="ram-value">4 GB</span>
+						</div>
+						<div class="two-col">
+							<label class="field">
+								<span>Startup Window</span>
+								<select id="resolution-select" class="insp-select full">
+									<option value="default">Default (854×480)</option>
+									<option value="1280x720">1280 × 720 (HD)</option>
+									<option value="1600x900">1600 × 900</option>
+									<option value="1920x1080">1920 × 1080 (Full HD)</option>
+									<option value="fullscreen">Fullscreen</option>
+								</select>
+							</label>
+							<label class="field">
+								<span>JVM GC Preset</span>
+								<select id="gc-preset" class="insp-select full">
+									<option value="default">Default</option>
+									<option value="g1gc">G1GC (Recommended)</option>
+									<option value="zgc">ZGC (Low Latency · J21+)</option>
+								</select>
+							</label>
+						</div>
+						<label class="field">
+							<span>Extra JVM Arguments</span>
+							<input id="jvm" spellcheck="false" placeholder="e.g. -XX:+UnlockExperimentalVMOptions">
+						</label>
+					</div>
+
+					<div class="s-card">
+						<div class="s-card-title">Launcher Preferences</div>
+						<div class="switch-row"><span>Close launcher when the game starts</span><button class="pill-switch" data-key="close_on_start"></button></div>
+						<div class="switch-row"><span>Show snapshot versions</span><button class="pill-switch" data-key="snapshots"></button></div>
+						<div class="switch-row"><span>Show downloadable vanilla versions</span><button class="pill-switch" data-key="remote"></button></div>
+						<div class="switch-row"><span>Vanilla: sync options.txt from .minecraft on launch</span><button class="pill-switch" data-key="sync_options"></button></div>
+					</div>
+
+					<div class="s-card">
+						<div class="s-card-title">Proxy Tunnel</div>
+						<p class="hint">Used by Nimbus Client for "Join via Proxy" (in launcher and multiplayer menu), or globally for every server.</p>
+						<div class="proxy-grid">
+							<label class="field"><span>Type</span>
+								<select id="proxy-type" class="insp-select full"><option>SOCKS5</option><option>SOCKS4</option><option>HTTP</option></select></label>
+							<label class="field"><span>Host</span><input id="proxy-host" spellcheck="false" placeholder="127.0.0.1"></label>
+							<label class="field"><span>Port</span><input id="proxy-port" spellcheck="false" maxlength="5" placeholder="1080"></label>
+							<label class="field"><span>Username</span><input id="proxy-user" spellcheck="false" placeholder="optional"></label>
+							<label class="field"><span>Password</span><input id="proxy-pass" type="password" spellcheck="false" placeholder="optional"></label>
+						</div>
+						<div class="switch-row"><span>Route every server through this proxy</span><button class="pill-switch" id="proxy-always"></button></div>
+						<div class="proxy-actions">
+							<button class="pill-soft" id="proxy-test"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg>Test Connection</button>
+							<span class="hint inline-hint" id="proxy-result"></span>
+						</div>
+					</div>
+
+					<div class="s-card span2">
+						<div class="s-card-title">Game Files &amp; Migration</div>
+						<div class="files-row">
+							<p class="hint">Nimbus keeps its own isolated settings, worlds, mods, and servers inside <code>~/.nimbusclient</code>. Your <code>.minecraft</code> folder is strictly read-only.</p>
+							<div class="files-btns">
+								<button class="pill-soft" id="reimport"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Import from .minecraft</button>
+								<button class="pill-soft" onclick="api().open_folder('game')"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg>Open Game Folder</button>
+								<button class="pill-soft" onclick="api().open_folder('logs')"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Open Logs</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- Console Drawer -->
+			<div class="console" id="console">
+				<div class="console-head">
+					<span><svg viewBox="0 0 24 24"><use href="#i-terminal"/></svg>Launcher &amp; Game Log</span>
+					<div class="console-acts">
+						<button id="console-clear">Clear</button>
+						<button id="console-close">✕</button>
+					</div>
+				</div>
+				<pre id="log"></pre>
+			</div>
+
+			<div class="toast" id="toast"></div>
+		</main>
+	</div>
+
+	<!-- Modals & Lightbox -->
+	<div class="modal" id="updating">
+		<div class="modal-box narrow">
+			<div class="modal-head"><svg class="logo" viewBox="0 0 24 24"><use href="#i-logo"/></svg><div><h3>Updating Launcher</h3><p id="up-version"></p></div></div>
+			<div class="up-bar"><div id="up-fill"></div></div>
+			<p class="hint" id="up-text">Downloading…</p>
+		</div>
+	</div>
+
+	<div class="modal" id="whatsnew">
+		<div class="modal-box">
+			<div class="modal-head"><svg class="logo" viewBox="0 0 24 24"><use href="#i-logo"/></svg><div><h3>What's New</h3><p id="wn-version"></p></div></div>
+			<ul class="wn-list" id="wn-list"></ul>
+			<button class="insp-launch full" id="wn-ok">Got it</button>
+		</div>
+	</div>
+
+	<div class="modal" id="crash-modal">
+		<div class="modal-box crash-box">
+			<div class="modal-head">
+				<div class="crash-icon"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg></div>
+				<div>
+					<div class="crash-title-row"><h3>Game Crashed</h3><span class="crash-code" id="crash-code">Exit -1</span></div>
+					<p id="crash-summary">Minecraft exited unexpectedly.</p>
+				</div>
+			</div>
+			<pre class="crash-snippet" id="crash-snippet"></pre>
+			<div class="crash-actions">
+				<button class="pill-soft" id="crash-copy"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Copy Log</button>
+				<button class="pill-soft" id="crash-open"><svg viewBox="0 0 24 24"><use href="#i-folder"/></svg>Open Report</button>
+				<button class="insp-launch" id="crash-close">Close</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="modal" id="profile-modal">
+		<div class="modal-box narrow">
+			<div class="modal-head">
+				<svg class="logo" viewBox="0 0 24 24"><use href="#i-logo"/></svg>
+				<div><h3>New Custom Profile</h3><p>Isolated mods folder &amp; optional RAM override</p></div>
+			</div>
+			<div class="profile-form">
+				<label class="field">
+					<span>Profile Name</span>
+					<input id="prof-name" maxlength="32" spellcheck="false" placeholder="e.g. PvP 1.21.11 or Survival">
+				</label>
+				<label class="field">
+					<span>Nimbus Version</span>
+					<select id="prof-mc" class="insp-select full"></select>
+				</label>
+				<label class="field">
+					<span>Memory Override</span>
+					<select id="prof-ram" class="insp-select full">
+						<option value="0">Use Global RAM Setting</option>
+						<option value="2048">2 GB</option>
+						<option value="4096">4 GB</option>
+						<option value="6144">6 GB</option>
+						<option value="8192">8 GB</option>
+						<option value="12288">12 GB</option>
+					</select>
+				</label>
+			</div>
+			<div class="crash-actions">
+				<button class="pill-soft" id="prof-cancel">Cancel</button>
+				<button class="insp-launch" id="prof-create">Create Profile</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="lightbox" id="lightbox">
+		<img id="lb-img" alt="">
+		<div class="lb-bar">
+			<div class="lb-name" id="lb-name"></div>
+			<button id="lb-prev" title="Previous">‹</button>
+			<button id="lb-next" title="Next">›</button>
+			<button id="lb-copy">Copy</button>
+			<button id="lb-open">Open</button>
+			<button id="lb-del" class="danger">Delete</button>
+			<button id="lb-close" title="Close">✕</button>
+		</div>
+	</div>
+</div>
+
+<!-- Icon Sprites -->
+<svg width="0" height="0" style="position:absolute">
+	<symbol id="i-logo" viewBox="0 0 24 24">
+		<path d="M7.5 16.8h9.6a3.8 3.8 0 0 0 .4-7.6 5.6 5.6 0 0 0-10.9 1.2 3.2 3.2 0 0 0 .9 6.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+		<path d="M12.3 8.2l.9 3.1 3.1.9-3.1.9-.9 3.1-.9-3.1-3.1-.9 3.1-.9z" fill="currentColor"/>
+		<path d="M3.5 19.6h17M6.5 22.4h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+	</symbol>
+	<symbol id="i-rocket" viewBox="0 0 24 24">
+		<path d="M19.8 4.2c-3.9-.3-7.6 1.1-10.3 3.9L7.4 10.2l-3.2.5a1 1 0 0 0-.6 1.7l2.2 2.2 1.8-.3 2.1 2.1-.3 1.8 2.2 2.2a1 1 0 0 0 1.7-.6l.5-3.2 2.1-2.1c2.8-2.7 4.2-6.4 3.9-10.3z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>
+		<circle cx="14.6" cy="9.4" r="1.7" fill="currentColor"/>
+		<path d="M6.4 17.6c-1.5.4-2.5 1.5-2.8 2.8 1.3-.3 2.4-1.3 2.8-2.8z" fill="currentColor"/>
+	</symbol>
+	<symbol id="i-gamepad" viewBox="0 0 24 24">
+		<path d="M6.5 8h11a4 4 0 0 1 3.8 5.2l-.9 2.8a2.5 2.5 0 0 1-4.1 1l-1.9-1.8H9.6l-1.9 1.8a2.5 2.5 0 0 1-4.1-1l-.9-2.8A4 4 0 0 1 6.5 8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+		<path d="M8 10.8v3.4M6.3 12.5h3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+		<circle cx="15.8" cy="11.6" r="1" fill="currentColor"/>
+		<circle cx="17.6" cy="13.4" r="1" fill="currentColor"/>
+	</symbol>
+	<symbol id="i-gear" viewBox="0 0 24 24">
+		<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/>
+		<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+	</symbol>
+	<symbol id="i-terminal" viewBox="0 0 24 24">
+		<rect x="3" y="4.5" width="18" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/>
+		<path d="M7.5 10l3 2.5-3 2.5M12.5 15h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+	</symbol>
+	<symbol id="i-bell" viewBox="0 0 24 24">
+		<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5M10.3 20a2 2 0 0 0 3.4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+	</symbol>
+	<symbol id="i-plus" viewBox="0 0 24 24">
+		<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+	</symbol>
+	<symbol id="i-eye" viewBox="0 0 24 24">
+		<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.9"/>
+		<circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" stroke-width="1.9"/>
+	</symbol>
+	<symbol id="i-server" viewBox="0 0 24 24">
+		<rect x="3" y="4" width="18" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/>
+		<rect x="3" y="13.5" width="18" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/>
+		<circle cx="7" cy="7.25" r="1" fill="currentColor"/>
+		<circle cx="7" cy="16.75" r="1" fill="currentColor"/>
+	</symbol>
+	<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+	<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4 17l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/></symbol>
+	<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+	<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+	<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 12h17M12 3.5c-3 3.2-3 13.8 0 17M12 3.5c3 3.2 3 13.8 0 17" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+	<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+	<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+	<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+	<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+	<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+	<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5L2.8 19.5a1 1 0 0 0 .87 1.5h16.66a1 1 0 0 0 .87-1.5L12 3.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9.5v4.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/></symbol>
+	<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+	<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 2L4 14h7l-2 8 11-14h-7z" fill="currentColor"/></symbol>
+	<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.9z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/></symbol>
+	<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M5 8.5v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10M10 13h4" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></symbol>
+	<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+	<symbol id="i-puzzle" viewBox="0 0 24 24">
+		<path d="M19.5 11.5h-1.2V7.2A1.7 1.7 0 0 0 16.6 5.5h-3.4v-.7a2.3 2.3 0 1 0-4.6 0v.7H5.2A1.7 1.7 0 0 0 3.5 7.2v3.3h.8a2.2 2.2 0 1 1 0 4.4h-.8v3.4A1.7 1.7 0 0 0 5.2 20h3.3v-.8a2.2 2.2 0 1 1 4.4 0v.8h3.7a1.7 1.7 0 0 0 1.7-1.7v-2.4h1.2a2.2 2.2 0 1 0 0-4.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+	</symbol>
+</svg>
+<script src="app.js"></script>
+<script src="preview-mock.js"></script>
+</body>
+</html>
