@@ -1140,8 +1140,8 @@ async function doSearch() {
 }
 
 // ------------------------------------------------------------------ WHAT'S NEW
-const CHANGELOG = { version: "1.0.16", items: [
-	["Windows Build Metadata & SHA-256 Verification", "Embedded full Windows PE version metadata, disabled UPX packing to reduce false-positive flags, added SHA256SUMS.txt, and wired Authenticode signing support into the release pipeline."],
+const CHANGELOG = { version: "1.0.17", items: [
+	["Fixed Installer Launch & Uninstall", "Built on stable Python 3.12 with sanitized child process environment (fixes 'Failed to import encodings module' when launching or uninstalling from NimbusSetup)."],
 	["Native Linux Mint / Ubuntu Support (.deb)", "Full cross-platform Linux Mint & Ubuntu release with native GTK3/WebKit2 UI, automatic Linux Java runtimes, LWJGL Linux natives, desktop menu icon, and 1-click .deb installer."],
 	["Classic Vanilla 1.8.9 Support", "Play Minecraft 1.8.9 (Vanilla, Java 8) straight from NimbusLauncher with its own isolated game directory (~/.nimbusclient/vanilla/1.8.9) and automatic server list copy."],
 	["Lunar-Style Sidebar Rail Icons", "New crisp duotone-to-solid white vector icons on the left rail with subtle dark rounded hover tiles and zero distracting bars."],

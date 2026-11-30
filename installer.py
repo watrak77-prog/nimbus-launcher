@@ -109,6 +109,7 @@ def register(version, exe):
         for name, value in (("DisplayName", APP_NAME), ("DisplayVersion", version), ("Publisher", PUBLISHER),
                             ("DisplayIcon", f"{exe},0"), ("InstallLocation", str(exe.parent)),
                             ("UninstallString", f'"{exe}" --uninstall'),
+                            ("QuietUninstallString", f'"{exe}" --uninstall'),
                             ("URLInfoAbout", "https://github.com/watrak77-prog/nimbus-launcher")):
             winreg.SetValueEx(k, name, 0, winreg.REG_SZ, value)
         winreg.SetValueEx(k, "EstimatedSize", 0, winreg.REG_DWORD, size_kb)

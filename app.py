@@ -897,7 +897,13 @@ def run_uninstall():
     if getattr(sys, "frozen", False) and exe.parent.resolve() == installer.install_dir().resolve():
         tmp = Path(tempfile.gettempdir()) / "NimbusUninstall.exe"
         shutil.copy2(exe, tmp)
-        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("_MEI", "_PYI"))}
+        skip = ("_MEI", "_PYI", "PYTHONHOME", "PYTHONPATH", "PYTHONUSERBASE", "PYTHONSTARTUP", "TCL_LIBRARY", "TK_LIBRARY")
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(skip)}
+        meipass = str(core.BUNDLE).lower()
+        for pk in list(env):
+            if pk.upper() == "PATH":
+                parts = [p for p in env[pk].split(os.pathsep) if p and meipass not in p.lower() and "_mei" not in p.lower()]
+                env[pk] = os.pathsep.join(parts)
         env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
         subprocess.Popen([str(tmp), "--uninstall"], cwd=str(tmp.parent), env=env, close_fds=True,
                          creationflags=0x00000008 | 0x00000200)

@@ -69,12 +69,18 @@ class SetupApi:
     def launch(self):
         exe = installer.installed_exe()
         if exe.exists():
-            # A fresh unpack: never let the launcher inherit this process's PyInstaller folder.
-            env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("_MEI", "_PYI"))}
+            # Clean child env: strip PyInstaller vars, PYTHONHOME/PYTHONPATH, and parent _MEI entries from PATH.
+            skip = ("_MEI", "_PYI", "PYTHONHOME", "PYTHONPATH", "PYTHONUSERBASE", "PYTHONSTARTUP", "TCL_LIBRARY", "TK_LIBRARY")
+            env = {k: v for k, v in os.environ.items() if not k.upper().startswith(skip)}
+            meipass = str(BUNDLE).lower()
+            for pk in list(env):
+                if pk.upper() == "PATH":
+                    parts = [p for p in env[pk].split(os.pathsep) if p and meipass not in p.lower() and "_mei" not in p.lower()]
+                    env[pk] = os.pathsep.join(parts)
             env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
             subprocess.Popen([str(exe)], cwd=str(exe.parent), env=env, close_fds=True,
                              creationflags=0x00000008 | 0x00000200)
-        self.quit()
+        threading.Timer(0.35, self._window.destroy).start()
 
     def minimize(self):
         self._window.minimize()

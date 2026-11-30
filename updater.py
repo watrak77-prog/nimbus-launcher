@@ -19,7 +19,7 @@ from pathlib import Path
 
 import core
 
-VERSION = "1.0.16"
+VERSION = "1.0.17"
 FROZEN = getattr(sys, "frozen", False)
 
 
@@ -145,7 +145,13 @@ def install_and_restart(new_exe):
     # The new exe must unpack itself fresh: without this it inherits PyInstaller's
     # variables, runs the OLD files from this process's temp folder, and this
     # process then fails to delete that folder ("Failed to remove temporary directory").
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("_MEI", "_PYI"))}
+    skip = ("_MEI", "_PYI", "PYTHONHOME", "PYTHONPATH", "PYTHONUSERBASE", "PYTHONSTARTUP", "TCL_LIBRARY", "TK_LIBRARY")
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(skip)}
+    meipass = str(core.BUNDLE).lower()
+    for pk in list(env):
+        if pk.upper() == "PATH":
+            parts = [p for p in env[pk].split(os.pathsep) if p and meipass not in p.lower() and "_mei" not in p.lower()]
+            env[pk] = os.pathsep.join(parts)
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     _remember_attempt(new_version=None)
     subprocess.Popen([str(exe)], cwd=str(exe.parent), env=env, close_fds=True,
