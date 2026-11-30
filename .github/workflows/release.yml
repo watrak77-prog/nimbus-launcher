@@ -91,6 +91,9 @@ jobs:
     needs: build
     if: needs.build.outputs.tag != ''
     runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -108,7 +111,7 @@ jobs:
           path: release-files
 
       - name: Sign Windows executables with SignPath Foundation
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORGANIZATION_ID != '' }}
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@v2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -118,12 +121,6 @@ jobs:
           github-artifact-id: ${{ needs.build.outputs.artifact_id }}
           wait-for-completion: true
           output-artifact-directory: release-files
-
-      - name: Rebuild NimbusSetup.exe with signed NimbusLauncher.exe (when signed)
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORGANIZATION_ID != '' }}
-        shell: pwsh
-        run: |
-          Write-Host "Signed Windows binaries ready in release-files\"
 
       - name: Generate latest.json and SHA256SUMS.txt
         shell: pwsh
