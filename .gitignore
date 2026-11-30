@@ -8,6 +8,7 @@ graphify-out/
 *.exe
 *.deb
 *.tar.gz
+*.lnk
 *.part
 nimbus.png
 latest.json
